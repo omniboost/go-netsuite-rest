@@ -464,6 +464,10 @@ type ErrorResponse struct {
 	Title        interface{}  `json:"title"`
 	Status       int          `json:"status"`
 	ErrorDetails ErrorDetails `json:"o:errorDetails"`
+
+	// RESTlets answer an uncaught error with {"error": {"code", "message"}}
+	// instead of the REST API's error details
+	RestletError *RestletError `json:"error"`
 }
 
 func (r *ErrorResponse) Error() string {
@@ -476,7 +480,37 @@ func (r *ErrorResponse) Error() string {
 		}
 	}
 
+	if len(errors) == 0 && r.RestletError != nil {
+		return r.RestletError.Error()
+	}
+
 	return strings.Join(errors, "\r\n")
+}
+
+type RestletError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *RestletError) Error() string {
+	if e.Code == "" {
+		return ""
+	}
+
+	// SuiteScript 2.x puts the whole error object, JSON encoded, in message:
+	// {"type":"error.SuiteScriptError","name":"...","message":"...","stack":[...]}
+	// The stack traces in it contain raw newlines, which isn't valid JSON, so
+	// escape those before decoding.
+	message := e.Message
+	scriptErr := struct {
+		Message string `json:"message"`
+	}{}
+	escaped := strings.NewReplacer("\n", `\n`, "\r", `\r`, "\t", `\t`).Replace(message)
+	if err := json.Unmarshal([]byte(escaped), &scriptErr); err == nil && scriptErr.Message != "" {
+		message = scriptErr.Message
+	}
+
+	return fmt.Sprintf("%s: %s", e.Code, message)
 }
 
 type ErrorDetails []ErrorDetail
