@@ -237,14 +237,18 @@ func (c CustomForm) IsZero() bool {
 
 type JournalEntryLineElements []JournalEntryLineElement
 
+// Debit and Credit are always sent: NetSuite rejects a line without either
+// ("Each line must have a non-null value. Zero is permitted."), so a line that
+// nets to zero needs its 0. Sending 0 for the unused side leaves that side
+// empty.
 type JournalEntryLineElement struct {
 	Account                Account    `json:"account,omitzero"`
 	Class                  RecordRef  `json:"class,omitzero"`
 	Cleared                Bool       `json:"cleared,omitzero"`
 	ClearedDate            Date       `json:"clearedDate,omitzero"`
-	Credit                 float64    `json:"credit,omitempty"`
+	Credit                 float64    `json:"credit"`
 	CreditTax              float64    `json:"creditTax,omitempty"`
-	Debit                  float64    `json:"debit,omitempty"`
+	Debit                  float64    `json:"debit"`
 	DebitTax               float64    `json:"debitTax,omitempty"`
 	Department             RecordRef  `json:"Department,omitzero"`
 	Eliminate              Bool       `json:"eliminate,omitzero"`
