@@ -379,6 +379,11 @@ func (c *Client) Do(req *http.Request, body interface{}) (*http.Response, error)
 	// check if the response isn't an error
 	err = checkContentType(httpResp)
 	if err != nil {
+		// an error status with a body that isn't JSON (an HTML gateway page,
+		// say) must keep its status so callers can tell a 503 from a 401
+		if httpResp.StatusCode < 200 || httpResp.StatusCode > 299 {
+			return httpResp, &httperr.Error{StatusCode: httpResp.StatusCode, Err: err}
+		}
 		return httpResp, err
 	}
 
