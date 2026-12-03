@@ -431,18 +431,14 @@ type Invoice struct {
 	// 	Items        []interface{} `json:"items"`
 	// 	TotalResults int           `json:"totalResults"`
 	// } `json:"accountingBookDetail"`
-	AmountPaid              float64 `json:"amountPaid,omitzero"`
-	AmountRemaining         float64 `json:"amountRemaining,omitzero"`
-	AmountRemainingTotalBox float64 `json:"amountRemainingTotalBox,omitzero"`
-	BillAddress             string  `json:"billAddress,omitzero"`
-	BillingAddress          Address `json:"billingAddress,omitzero"`
-	BillingAddressText      string  `json:"billingAddress_text,omitzero"`
-	CreatedDate             Date    `json:"createdDate,omitzero"`
-	Currency                struct {
-		Links   Links  `json:"links"`
-		ID      string `json:"id"`
-		RefName string `json:"refName"`
-	} `json:"currency,omitzero"`
+	AmountPaid              float64    `json:"amountPaid,omitzero"`
+	AmountRemaining         float64    `json:"amountRemaining,omitzero"`
+	AmountRemainingTotalBox float64    `json:"amountRemainingTotalBox,omitzero"`
+	BillAddress             string     `json:"billAddress,omitzero"`
+	BillingAddress          Address    `json:"billingAddress,omitzero"`
+	BillingAddressText      string     `json:"billingAddress_text,omitzero"`
+	CreatedDate             Date       `json:"createdDate,omitzero"`
+	Currency                NSResource `json:"currency,omitzero"`
 	// CustbodyAtlasExistCustHdn struct {
 	// 	Links   Links  `json:"links"`
 	// 	ID      string `json:"id"`
@@ -537,10 +533,12 @@ type Invoice struct {
 	Total       float64 `json:"total,omitzero"`
 	// TotalAfterTaxes      float64 `json:"totalAfterTaxes"`
 	// TotalCostEstimate    float64 `json:"totalCostEstimate"`
-	TranDate   Date      `json:"tranDate,omitzero"`
-	TranID     string    `json:"tranId,omitzero"`
-	Department RecordRef `json:"Department,omitzero"`
-	Class      RecordRef `json:"Class,omitzero"`
+	TranDate    Date      `json:"tranDate,omitzero"`
+	TranID      string    `json:"tranId,omitzero"`
+	ExternalID  string    `json:"externalId,omitempty"`
+	OtherRefNum string    `json:"otherRefNum,omitempty"`
+	Department  RecordRef `json:"Department,omitzero"`
+	Class       RecordRef `json:"Class,omitzero"`
 
 	CustomFields map[string]any `json:"-"`
 }
@@ -998,7 +996,7 @@ type InvoiceItems []InvoiceItem
 
 type InvoiceItem struct {
 	Links   Links   `json:"links,omitzero"`
-	Account Account `json:"account"`
+	Account Account `json:"account,omitzero"`
 	Amount  float64 `json:"amount"`
 	// CostEstimate     float64 `json:"costEstimate"`
 	// CostEstimateRate float64 `json:"costEstimateRate"`
@@ -1040,13 +1038,23 @@ type InvoiceItem struct {
 	// } `json:"price"`
 	// PrintItems          Bool    `json:"printItems"`
 	// Quantity            float64 `json:"quantity"`
-	TaxAmount           float64 `json:"taxAmount"`
-	TaxDetailsReference string  `json:"taxDetailsReference"`
+	TaxAmount           float64   `json:"taxAmount,omitempty"`
+	TaxDetailsReference string    `json:"taxDetailsReference,omitempty"`
+	Department          RecordRef `json:"department,omitzero"`
+	Location            RecordRef `json:"location,omitzero"`
+	// legacy tax: the tax code and amount of the line
+	TaxCode RecordRef `json:"taxCode,omitzero"`
+	Tax1Amt float64   `json:"tax1Amt,omitempty"`
 	// Units               string  `json:"units"`
 	// CustCol2 string `json:"custcol2"`
 	// CustCol3 string `json:"custcol3"`
 
 	CustomFields map[string]any `json:"-"`
+}
+
+func (i InvoiceItem) MarshalJSON() ([]byte, error) {
+	type Alias InvoiceItem
+	return MarshalCustomFields(Alias(i), i.CustomFields)
 }
 
 func (i *InvoiceItem) UnmarshalJSON(data []byte) error {
@@ -1945,16 +1953,16 @@ type CreditMemoItemElements []CreditMemoItemElement
 
 // https://system.netsuite.com/help/helpcenter/en_US/APIs/REST_API_Browser/record/v1/2025.1/index.html#/definitions/creditMemo-itemElement
 type CreditMemoItemElement struct {
-	Account                   Account          `json:"Account,omitzero"`
+	Account                   Account          `json:"account,omitzero"`
 	Amount                    float64          `json:"amount,omitempty"`
 	CatchUpPeriod             AccountingPeriod `json:"catchUpPeriod,omitzero"`
 	ChargeType                NSResource       `json:"chargeType,omitzero"`
-	Class                     Classification   `json:"Class,omitzero"`
+	Class                     NSResource       `json:"class,omitzero"`
 	CostEstimate              float64          `json:"costEstimate,omitempty"`
 	CostEstimateRate          float64          `json:"costEstimateRate,omitempty"`
 	CostEstimateType          NSResource       `json:"costEstimateType,omitzero"`
 	DeferRevRec               bool             `json:"deferRevRec,omitempty"`
-	Department                Department       `json:"Department,omitzero"`
+	Department                NSResource       `json:"department,omitzero"`
 	Description               string           `json:"description,omitempty"`
 	DoNotCreateRevenueElement bool             `json:"doNotCreateRevenueElement,omitempty"`
 	EstGrossProfit            float64          `json:"estGrossProfit,omitempty"`
@@ -2010,17 +2018,25 @@ type CreditMemoItemElement struct {
 	Subsidiary                Subsidiary       `json:"subsidiary,omitzero"`
 	TaxAmount                 float64          `json:"taxAmount,omitempty"`
 	TaxDetailsReference       string           `json:"taxDetailsReference,omitempty"`
-	Units                     string           `json:"units,omitempty"`
-	VSOEAllocation            float64          `json:"vsoeAllocation,omitempty"`
-	VSOEAmount                float64          `json:"vsoeAmount,omitempty"`
-	VSOEDeferral              NSResource       `json:"vsoeDeferral,omitzero"`
-	VSOEDelivered             bool             `json:"vsoeDelivered,omitempty"`
-	VSOEIsEstimate            bool             `json:"vsoeIsEstimate,omitempty"`
-	VSOEPermitDiscount        NSResource       `json:"vsoePermitDiscount,omitzero"`
-	VSOEPrice                 float64          `json:"vsoePrice,omitempty"`
-	VSOESOPGroup              NSResource       `json:"vsoeSOPGroup,omitzero"`
+	// legacy tax: the tax code and amount of the line
+	TaxCode            RecordRef  `json:"taxCode,omitzero"`
+	Tax1Amt            float64    `json:"tax1Amt,omitempty"`
+	Units              string     `json:"units,omitempty"`
+	VSOEAllocation     float64    `json:"vsoeAllocation,omitempty"`
+	VSOEAmount         float64    `json:"vsoeAmount,omitempty"`
+	VSOEDeferral       NSResource `json:"vsoeDeferral,omitzero"`
+	VSOEDelivered      bool       `json:"vsoeDelivered,omitempty"`
+	VSOEIsEstimate     bool       `json:"vsoeIsEstimate,omitempty"`
+	VSOEPermitDiscount NSResource `json:"vsoePermitDiscount,omitzero"`
+	VSOEPrice          float64    `json:"vsoePrice,omitempty"`
+	VSOESOPGroup       NSResource `json:"vsoeSOPGroup,omitzero"`
 
 	CustomFields map[string]any `json:"-"`
+}
+
+func (c CreditMemoItemElement) MarshalJSON() ([]byte, error) {
+	type Alias CreditMemoItemElement
+	return MarshalCustomFields(Alias(c), c.CustomFields)
 }
 
 func (c *CreditMemoItemElement) UnmarshalJSON(data []byte) error {

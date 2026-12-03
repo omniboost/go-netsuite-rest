@@ -113,7 +113,11 @@ func (r *CreditMemoPostRequest) NewResponseBody() *CreditMemoPostResponseBody {
 	return &CreditMemoPostResponseBody{}
 }
 
+// CreditMemoPostResponseBody is empty in NetSuite's answer (204 No Content); ID is
+// taken from its Location header
 type CreditMemoPostResponseBody struct {
+	// internal id of the created record
+	ID string `json:"-"`
 }
 
 func (r *CreditMemoPostRequest) URL() (*url.URL, error) {
@@ -135,6 +139,9 @@ func (r *CreditMemoPostRequest) Do(ctx context.Context) (CreditMemoPostResponseB
 	}
 
 	responseBody := r.NewResponseBody()
-	_, err = r.client.Do(req, responseBody)
+	httpResp, err := r.client.Do(req, responseBody)
+	if err == nil {
+		responseBody.ID = IDFromLocation(httpResp)
+	}
 	return *responseBody, err
 }

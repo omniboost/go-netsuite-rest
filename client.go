@@ -369,6 +369,13 @@ func (c *Client) Do(req *http.Request, body interface{}) (*http.Response, error)
 		log.Println(string(dump))
 	}
 
+	// a success without a body, as NetSuite answers a POST or PATCH (204 No
+	// Content, without a Content-Type): nothing to check or decode
+	if httpResp.StatusCode >= 200 && httpResp.StatusCode < 300 &&
+		(httpResp.StatusCode == http.StatusNoContent || httpResp.ContentLength == 0) {
+		return httpResp, nil
+	}
+
 	// check if the response isn't an error
 	err = checkContentType(httpResp)
 	if err != nil {
@@ -535,6 +542,26 @@ var responseContentTypes = map[string]bool{
 	"application/json":                     true,
 	"application/vnd.oracle.resource+json": true,
 	"application/schema+json":              true,
+}
+
+// IDFromLocation returns the internal id of a record the REST API created,
+// from the Location header of its answer
+// (…/record/v1/invoice/19993114 → "19993114"), "" when there is none
+func IDFromLocation(response *http.Response) string {
+	if response == nil {
+		return ""
+	}
+
+	location := response.Header.Get("Location")
+	if location == "" {
+		return ""
+	}
+
+	u, err := url.Parse(location)
+	if err != nil {
+		return ""
+	}
+	return path.Base(u.Path)
 }
 
 func checkContentType(response *http.Response) error {

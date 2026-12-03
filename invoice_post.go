@@ -113,7 +113,11 @@ func (r *InvoicePostRequest) NewResponseBody() *InvoicePostResponseBody {
 	return &InvoicePostResponseBody{}
 }
 
+// InvoicePostResponseBody is empty in NetSuite's answer (204 No Content); ID is
+// taken from its Location header
 type InvoicePostResponseBody struct {
+	// internal id of the created record
+	ID string `json:"-"`
 }
 
 func (r *InvoicePostRequest) URL() (*url.URL, error) {
@@ -135,6 +139,9 @@ func (r *InvoicePostRequest) Do(ctx context.Context) (InvoicePostResponseBody, e
 	}
 
 	responseBody := r.NewResponseBody()
-	_, err = r.client.Do(req, responseBody)
+	httpResp, err := r.client.Do(req, responseBody)
+	if err == nil {
+		responseBody.ID = IDFromLocation(httpResp)
+	}
 	return *responseBody, err
 }
