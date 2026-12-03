@@ -17,3 +17,21 @@ func TestJournalEntryLineSendsZeroDebitAndCredit(t *testing.T) {
 		}
 	}
 }
+
+func TestJournalEntryLeavesOutApprovedFalse(t *testing.T) {
+	b, err := json.Marshal(JournalEntry{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), `"approved"`) {
+		t.Errorf("want no approved in %s", b)
+	}
+
+	b, err = json.Marshal(JournalEntry{Approved: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"approved":true`) {
+		t.Errorf("want approved true in %s", b)
+	}
+}

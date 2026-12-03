@@ -10,8 +10,11 @@ type JournalEntry struct {
 	AccountingBook NSResource `json:"accountingBook,omitzero"`
 	// AccountingBookDetail AccountingBookDetail `json:"accountingBookDetail,omitzero"`
 	// AppliedRules AppliedRules `json:"appliedRules,omitzero"`
-	ApprovalStatus         RecordRef        `json:"approvalStatus,omitzero"`
-	Approved               bool             `json:"approved"`
+	ApprovalStatus RecordRef `json:"approvalStatus,omitzero"`
+	// false is left out so NetSuite applies the account's default (approved
+	// unless journal entry approval is required); sending false leaves the
+	// journal entry pending approval
+	Approved               bool             `json:"approved,omitempty"`
 	Class                  Classification   `json:"Class,omitzero"`
 	CreatedDate            Date             `json:"createdDate,omitzero"`
 	CreatedFrom            NSResource       `json:"createdFrom,omitzero"`
