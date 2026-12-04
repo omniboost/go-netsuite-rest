@@ -15,7 +15,7 @@ type JournalEntry struct {
 	// unless journal entry approval is required); sending false leaves the
 	// journal entry pending approval
 	Approved               bool             `json:"approved,omitempty"`
-	Class                  Classification   `json:"Class,omitzero"`
+	Class                  Classification   `json:"class,omitzero"`
 	CreatedDate            Date             `json:"createdDate,omitzero"`
 	CreatedFrom            NSResource       `json:"createdFrom,omitzero"`
 	Currency               Currency         `json:"currency,omitzero"`
@@ -253,7 +253,7 @@ type JournalEntryLineElement struct {
 	CreditTax              float64    `json:"creditTax,omitempty"`
 	Debit                  float64    `json:"debit"`
 	DebitTax               float64    `json:"debitTax,omitempty"`
-	Department             RecordRef  `json:"Department,omitzero"`
+	Department             RecordRef  `json:"department,omitzero"`
 	Eliminate              Bool       `json:"eliminate,omitzero"`
 	EndDate                Date       `json:"endDate,omitzero"`
 	Entity                 NSResource `json:"entity,omitzero"`
@@ -537,8 +537,8 @@ type Invoice struct {
 	TranID      string    `json:"tranId,omitzero"`
 	ExternalID  string    `json:"externalId,omitempty"`
 	OtherRefNum string    `json:"otherRefNum,omitempty"`
-	Department  RecordRef `json:"Department,omitzero"`
-	Class       RecordRef `json:"Class,omitzero"`
+	Department  RecordRef `json:"department,omitzero"`
+	Class       RecordRef `json:"class,omitzero"`
 
 	CustomFields map[string]any `json:"-"`
 }
@@ -1366,10 +1366,10 @@ type StatisticalJournalEntry struct {
 	// check this box, this journal entry will post immediately. If you do not
 	// check this box, this journal entry must be approved before it posts.
 	Approved               bool                                  `json:"approved,omitempty"`
-	Class                  Classification                        `json:"Class,omitzero"`
+	Class                  Classification                        `json:"class,omitzero"`
 	CreatedDate            Date                                  `json:"createdDate,omitzero"`
 	CustomForm             CustomForm                            `json:"customForm,omitzero"`
-	Department             Department                            `json:"Department,omitzero"`
+	Department             Department                            `json:"department,omitzero"`
 	ExcludeFromGLNumbering bool                                  `json:"excludeFromGLNumbering,omitempty"`
 	ExternalID             string                                `json:"externalId,omitempty"`
 	ID                     string                                `json:"id,omitempty"`
@@ -1423,10 +1423,10 @@ type StatisticalJournalEntryLineElements []StatisticalJournalEntryLineElement
 
 // https://system.netsuite.com/help/helpcenter/en_US/APIs/REST_API_Browser/record/v1/2025.1/index.html#/definitions/statisticalJournalEntry-lineElement
 type StatisticalJournalEntryLineElement struct {
-	Account                Account    `json:"Account,omitzero"`
-	Class                  RecordRef  `json:"Class,omitzero"`
+	Account                Account    `json:"account,omitzero"`
+	Class                  RecordRef  `json:"class,omitzero"`
 	Debit                  float64    `json:"debitAmount,omitempty"`
-	Department             Department `json:"Department,omitzero"`
+	Department             Department `json:"department,omitzero"`
 	Eliminate              bool       `json:"eliminate,omitempty"`
 	Entity                 NSResource `json:"entity,omitzero"`
 	Line                   int        `json:"line,omitempty"`
@@ -1713,7 +1713,7 @@ type BillingAccount struct {
 	BillAddressList string          `json:"billAddressList,omitempty"`
 	BillingSchedule BillingSchedule `json:"billingSchedule,omitzero"`
 	CashSaleForm    NSResource      `json:"cashSaleForm,omitzero"`
-	Class           Classification  `json:"Class,omitzero"`
+	Class           Classification  `json:"class,omitzero"`
 	CreatedBy       string          `json:"createdBy,omitzero"`
 	CreatedDate     Date            `json:"createdDate,omitzero"`
 	Currency        Currency        `json:"currency,omitzero"`
@@ -1721,7 +1721,7 @@ type BillingAccount struct {
 	Customer        Customer        `json:"customer,omitzero"`
 	// If checked, this field indicates that this is the default billing
 	CustomerDefault bool       `json:"customerDefault,omitempty"`
-	Department      Department `json:"Department,omitzero"`
+	Department      Department `json:"department,omitzero"`
 	DisplayName     string     `json:"displayName,omitempty"`
 	ExternalID      string     `json:"externalId,omitempty"`
 	Frequency       NSResource `json:"frequency,omitzero"`
