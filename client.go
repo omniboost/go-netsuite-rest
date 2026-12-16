@@ -22,6 +22,7 @@ import (
 
 	httperr "github.com/omniboost/go-httperr"
 	"gitlab.com/tozd/go/errors"
+	"golang.org/x/net/http2"
 )
 
 const (
@@ -327,24 +328,22 @@ oauth_signature="%s"`,
 // pointed to by v, or returned as an error if an Client error has occurred. If v implements the io.Writer interface,
 // the raw response will be written to v, without attempting to decode it.
 func (c *Client) Do(req *http.Request, body interface{}) (*http.Response, error) {
-	if c.UseTokenAuth() {
-		headerValue, err := c.TokenBasedAuthorizationHeader(req)
+	httpResp, err := c.send(req, body)
+
+	// NetSuite resets the 101st request on an HTTP/2 connection with
+	// PROTOCOL_ERROR. Go then stops using that connection, so sending the
+	// request again opens a new one. Only requests without side effects are
+	// sent again: after a reset we can't tell whether NetSuite processed it.
+	if err != nil && isStreamReset(err) && isIdempotent(req) {
+		var retry *http.Request
+		retry, err = cloneForRetry(req)
 		if err != nil {
 			return nil, errors.WithStack(err)
 		}
-		req.Header.Add("Authorization", headerValue)
+		req = retry
+		httpResp, err = c.send(req, body)
 	}
 
-	if c.beforeRequestDo != nil {
-		c.beforeRequestDo(c.http, req, body)
-	}
-
-	if c.debug == true {
-		dump, _ := httputil.DumpRequestOut(req, true)
-		log.Println(string(dump))
-	}
-
-	httpResp, err := c.http.Do(req)
 	if err != nil {
 		if httpResp != nil {
 			// wrap error in http error so we can handle it properly
@@ -577,6 +576,62 @@ func checkContentType(response *http.Response) error {
 	}
 
 	return nil
+}
+
+// send signs the request and sends it once
+func (c *Client) send(req *http.Request, body interface{}) (*http.Response, error) {
+	if c.UseTokenAuth() {
+		headerValue, err := c.TokenBasedAuthorizationHeader(req)
+		if err != nil {
+			return nil, errors.WithStack(err)
+		}
+		req.Header.Add("Authorization", headerValue)
+	}
+
+	if c.beforeRequestDo != nil {
+		c.beforeRequestDo(c.http, req, body)
+	}
+
+	if c.debug == true {
+		dump, _ := httputil.DumpRequestOut(req, true)
+		log.Println(string(dump))
+	}
+
+	return c.http.Do(req)
+}
+
+// isStreamReset reports whether the server reset the request's HTTP/2 stream
+func isStreamReset(err error) bool {
+	var streamErr http2.StreamError
+	return errors.As(err, &streamErr)
+}
+
+func isIdempotent(req *http.Request) bool {
+	switch req.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+	default:
+		return false
+	}
+
+	// a body that was already read can only be sent again through GetBody
+	return req.Body == nil || req.Body == http.NoBody || req.GetBody != nil
+}
+
+// cloneForRetry copies the request with a fresh body and without the OAuth
+// header: the retry gets a new nonce and timestamp
+func cloneForRetry(req *http.Request) (*http.Request, error) {
+	retry := req.Clone(req.Context())
+	retry.Header.Del("Authorization")
+
+	if req.Body != nil && req.Body != http.NoBody {
+		body, err := req.GetBody()
+		if err != nil {
+			return nil, err
+		}
+		retry.Body = body
+	}
+
+	return retry, nil
 }
 
 func (c *Client) NewSignatureGenerator(r *http.Request) *SignatureGenerator {
